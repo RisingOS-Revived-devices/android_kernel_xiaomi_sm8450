@@ -1419,8 +1419,25 @@ static ssize_t charging_state_show(struct device *dev,
 }
 static DEVICE_ATTR_RO(charging_state);
 
+static ssize_t state_of_health_show(struct device *dev,
+				    struct device_attribute *attr, char *buf)
+{
+	struct power_supply *psy = to_power_supply(dev);
+	struct battery_chg_dev *bcdev = power_supply_get_drvdata(psy);
+	struct psy_state *pst = &bcdev->psy_list[PSY_TYPE_BATTERY];
+	int rc;
+
+	rc = read_property_id(bcdev, pst, BATT_SOH);
+	if (rc < 0)
+		return rc;
+
+	return sysfs_emit(buf, "%d\n", pst->prop[BATT_SOH]);
+}
+static DEVICE_ATTR_RO(state_of_health);
+
 static struct attribute *battery_psy_attrs[] = {
 	&dev_attr_charging_state.attr,
+	&dev_attr_state_of_health.attr,
 	NULL,
 };
 
