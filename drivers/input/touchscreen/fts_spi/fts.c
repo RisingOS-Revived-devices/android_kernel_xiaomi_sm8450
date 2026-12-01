@@ -5459,7 +5459,7 @@ static int fts_set_cur_value(void *private, enum touch_mode mode, int value)
 {
 	struct fts_ts_info *fts_info = private;
 
-	logError(1, "set mode: %d, value: %d", mode, value);
+	logError(0, "set mode: %d, value: %d", mode, value);
 	switch (mode) {
 	case TOUCH_MODE_DOUBLETAP_GESTURE:
 		fts_info->gesture_enabled = value;
@@ -5477,7 +5477,7 @@ static int fts_set_cur_value(void *private, enum touch_mode mode, int value)
 		fts_set_report_rate(fts_info, value);
 		goto exit;
 	default:
-		logError(1,
+		logError(0,
 			 "handler got mode %d with value %d, not implemented",
 			 mode, value);
 		return -EINVAL;
@@ -5493,7 +5493,7 @@ static int fts_get_mode_value(void *private, enum touch_mode mode)
 {
 	struct fts_ts_info *fts_info = private;
 
-	logError(1, "get mode: %d", mode);
+	logError(0, "get mode: %d", mode);
 	switch (mode) {
 	case TOUCH_MODE_DOUBLETAP_GESTURE:
 		return fts_info->gesture_enabled;
@@ -5504,7 +5504,7 @@ static int fts_get_mode_value(void *private, enum touch_mode mode)
 	case TOUCH_MODE_NONUI_MODE:
 		return fts_info->nonui_status;
 	default:
-		logError(1, "handler got mode %d, not implemented", mode);
+		logError(0, "handler got mode %d, not implemented", mode);
 		return -EINVAL;
 	}
 	return 0;
