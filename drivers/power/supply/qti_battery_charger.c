@@ -1343,6 +1343,18 @@ static int __battery_psy_set_charge_current(struct battery_chg_dev *bcdev,
 		fcc_ua = min_t(u32, fcc_ua, bcdev->thermal_fcc_ua);
 	}
 
+	/*
+	 * On Xiaomi ADSP firmware, BATT_CHG_CTRL_LIM expects a thermal level
+	 * index (0..num_thermal_levels-1), not a raw microamp value. Sending
+	 * microamps (e.g. 9920000 uA) crashes ADSP charger_process via OOB.
+	 */
+	if (bcdev->num_thermal_levels > 0 &&
+	    fcc_ua >= (u32)bcdev->num_thermal_levels) {
+		pr_warn("Refusing raw FCC %u uA for BATT_CHG_CTRL_LIM (max level %d)\n",
+			fcc_ua, bcdev->num_thermal_levels - 1);
+		return -EINVAL;
+	}
+
 	rc = write_property_id(bcdev, &bcdev->psy_list[PSY_TYPE_BATTERY],
 				BATT_CHG_CTRL_LIM, fcc_ua);
 	if (rc < 0) {
@@ -1775,12 +1787,12 @@ static void battery_chg_subsys_up_work(struct work_struct *work)
 	 */
 	msleep(200);
 
-	if (bcdev->last_fcc_ua) {
-		rc = __battery_psy_set_charge_current(bcdev,
-				bcdev->last_fcc_ua);
+	if (bcdev->curr_thermal_level > 0) {
+		rc = battery_psy_set_charge_current(bcdev,
+				bcdev->curr_thermal_level);
 		if (rc < 0)
-			pr_err("Failed to set FCC (%u uA), rc=%d\n",
-				bcdev->last_fcc_ua, rc);
+			pr_err("Failed to restore thermal level (%d), rc=%d\n",
+				bcdev->curr_thermal_level, rc);
 	}
 
 	mutex_lock(&bcdev->fcc_lock);
@@ -2497,28 +2509,15 @@ static ssize_t charging_enabled_store(const struct class *c,
 	if (kstrtobool(buf, &val))
 		return -EINVAL;
 
-	if (val) {
-		/*
-		 * Enable charging, i.e. set the restricted current back to
-		 * the thermal limit and unset the restriction boolean flag.
-		 */
-		rc = __battery_psy_set_charge_current(bcdev,
-				bcdev->thermal_fcc_ua);
-		if (rc < 0)
-			return rc;
-		bcdev->restrict_fcc_ua = bcdev->thermal_fcc_ua;
-		bcdev->restrict_chg_en = 0;
-	} else {
-		/*
-		 * Disable charging, i.e. set the restricted current to zero
-		 * and set the restriction boolean flag.
-		 */
-		rc = __battery_psy_set_charge_current(bcdev, 0 /* 0 uA */);
-		if (rc < 0)
-			return rc;
-		bcdev->restrict_fcc_ua = 0;
-		bcdev->restrict_chg_en = 1;
-	}
+	/*
+	 * Use Xiaomi's XM_PROP_INPUT_SUSPEND (inverted) instead of writing
+	 * microamps to BATT_CHG_CTRL_LIM, which expects a thermal level index
+	 * on Xiaomi ADSP firmware and crashes charger_process otherwise.
+	 */
+	rc = write_property_id(bcdev, &bcdev->psy_list[PSY_TYPE_XM],
+				XM_PROP_INPUT_SUSPEND, !val);
+	if (rc < 0)
+		return rc;
 
 	return count;
 }
@@ -2529,9 +2528,14 @@ static ssize_t charging_enabled_show(const struct class *c,
 {
 	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
 						battery_class);
-	bool val = !bcdev->restrict_chg_en && bcdev->restrict_fcc_ua;
+	struct psy_state *pst = &bcdev->psy_list[PSY_TYPE_XM];
+	int rc;
 
-	return scnprintf(buf, PAGE_SIZE, "%d\n", val);
+	rc = read_property_id(bcdev, pst, XM_PROP_INPUT_SUSPEND);
+	if (rc < 0)
+		return rc;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", !pst->prop[XM_PROP_INPUT_SUSPEND]);
 }
 static CLASS_ATTR_RW(charging_enabled);
 
