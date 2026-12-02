@@ -18,6 +18,10 @@
 
 #define LIST_WL_DEFAULT			"IPA_WS;IPA_CLIENT_APPS_WAN_COAL_CONS;IPA_CLIENT_APPS_WAN_LOW_LAT_CONS;IPA_CLIENT_APPS_LAN_CONS;rmnet_ipa%d;rmnet_ctl;RMNET_SHS;wlan_pno_wl;wlan_deauth_rec_wl;wlan_fw_rsp_wakelock"
 
-#define LENGTH_LIST_WL			1024
-#define LENGTH_LIST_WL_DEFAULT		1024
-#define LENGTH_LIST_WL_SEARCH		LENGTH_LIST_WL + LENGTH_LIST_WL_DEFAULT + 5
+#define LENGTH_LIST_WL				1024
+/* Both lists are sysfs-writable, so both get the full capacity. Deriving this
+ * from strlen(LIST_WL_DEFAULT) is not a constant expression and capped any
+ * replacement at the compiled default's length. */
+#define LENGTH_LIST_WL_DEFAULT			LENGTH_LIST_WL
+/* ";default;user;" -- three delimiters plus the terminator. */
+#define LENGTH_LIST_WL_SEARCH			(LENGTH_LIST_WL_DEFAULT + LENGTH_LIST_WL + 4)
