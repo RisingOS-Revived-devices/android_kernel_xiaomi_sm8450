@@ -560,7 +560,8 @@ static int swiotlb_late_init_with_tbl(char *tlb, unsigned long nslabs)
 		goto error_slots;
 
 	set_memory_decrypted((unsigned long)tlb, bytes >> PAGE_SHIFT);
-	swiotlb_init_io_tlb_pool(mem, io_tlb_start, nslabs, true, default_nareas);
+	swiotlb_init_io_tlb_pool(mem, io_tlb_start, tlb, nslabs, true,
+				 default_nareas);
 	add_mem_pool(&io_tlb_default_mem, mem);
 
 	swiotlb_print_info();
