@@ -419,7 +419,11 @@ static void track_throne_function(bool prune_only)
 			ksu_invalidate_manager_uid();
 			ksuver_override = 0;
 			ksuuapi_override = 0;
-			goto prune;
+			// Do not return here: replacing a manager uninstalls the old
+			// package and installs the new one, and a single packages.list
+			// update can carry both. Returning would leave the replacement
+			// uncrowned until some later package event or a reboot, and the
+			// rescan below is exactly where an unpinned kernel finds it.
 		}
 #ifndef KSU_MANAGER_PACKAGE
 		// Unpinned: package name unknown; rescan to find it
@@ -517,8 +521,11 @@ static int throne_tracker_thread(void *data)
 
 	track_throne_function(prune_only);
 
-	// clear slot
+	// clear slot before renewing uid filters so concurrent updates re-trigger
 	WRITE_ONCE(throne_thread, NULL);
+
+	if (!prune_only)
+		susfs_renew_uid_filters();
 
 	pr_info("%s: pid: %d exit\n", __func__, current->pid);
 	return 0;

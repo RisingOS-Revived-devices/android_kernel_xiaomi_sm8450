@@ -16,6 +16,7 @@
 #include "klog.h" // IWYU pragma: keep
 #include "manager/manager_observer.h"
 #include "manager/throne_tracker.h"
+#include "hook/syscall_event_bridge.h"
 #include "hook/syscall_hook_manager.h"
 #include "hook/lsm_hook.h"
 #include "runtime/ksud.h"
@@ -107,13 +108,13 @@ module_param_named(bundled, ksu_bundled, bool, 0);
 
 int __init kernelsu_init(void)
 {
+	int ret;
+
 #ifdef KSU_MANAGER_PACKAGE
 	pr_info("welcome to KernelSU version " __stringify(KERNEL_SU_VERSION) ", package name " KSU_MANAGER_PACKAGE "\n");
 #else
 	pr_info("welcome to KernelSU version " __stringify(KERNEL_SU_VERSION) "\n");
 #endif
-
-	int ret;
 
 #ifdef CONFIG_KSU_SUSFS
 	susfs_init();
@@ -154,6 +155,7 @@ int __init kernelsu_init(void)
 		pr_alert("shell is allowed at init!");
 	}
 
+	pr_info("initializing symbol resolver\n");
 	ksu_init_symbol_resolver();
 	ret = ksu_samsung_kdp_init();
 	if (ret)
@@ -166,9 +168,18 @@ int __init kernelsu_init(void)
 		return -ENOSYS;
 	}
 
+	ret = ksu_selinux_inode_init();
+	if (ret) {
+		ksu_put_cred(ksu_cred);
+		ksu_cred = NULL;
+		ksu_samsung_kdp_exit();
+		return ret;
+	}
+
 	ret = ksu_samsung_defex_init();
 	if (ret) {
 		ksu_put_cred(ksu_cred);
+		ksu_cred = NULL;
 		ksu_samsung_kdp_exit();
 		return ret;
 	}
@@ -218,6 +229,7 @@ int __init kernelsu_init(void)
 		ksu_load_allow_list();
 
 #if !defined(CONFIG_KSU_SUSFS) && defined(CONFIG_KPROBES)
+		ksu_stop_ksud_execve_hook();
 		ksu_syscall_hook_manager_init();
 #endif
 
@@ -318,6 +330,7 @@ MODULE_AUTHOR("weishu");
 MODULE_DESCRIPTION("Android KernelSU");
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
 MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
+MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0)
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 #endif
