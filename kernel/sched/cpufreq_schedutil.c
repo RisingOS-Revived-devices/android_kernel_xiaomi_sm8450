@@ -1020,13 +1020,13 @@ cpufreq_governor_init(schedutil_gov);
  *
  * The governor lives in drivers/cpufreq and cannot reach kernel/sched
  * internals, so the utilization getter, the DL bandwidth check and the
- * SUGOV-class setattr are provided here. The _gki510 names are kept so the
- * governor source matches the 5.10 tree; on 6.6 cpu_util_cfs() takes the
- * CPU number instead of the rq.
+ * SUGOV-class setattr are provided here. The vorpal_* names match the
+ * upstream 6.6 port of the governor; the bodies follow the 5.10 helpers
+ * (rfx_*_gki510), with cpu_util_cfs() taking the CPU number on 6.6.
  */
 
 /**
- * rfx_get_util_gki510 - GKI 5.10 compatible util getter for Vorpal.
+ * vorpal_get_util - utilization getter for Vorpal.
  *
  * Must go through schedutil_cpu_util(), not raw cpu_util_cfs(). The raw CFS
  * signal alone is blind to four things that dominate this platform:
@@ -1049,12 +1049,14 @@ cpufreq_governor_init(schedutil_gov);
  * the RT-runnable shortcut is dropped. See the comment in the body. Every
  * other term, and the order they are applied in, matches.
  *
- * The 25% margin stays here because Vorpal maps util->freq itself (fmax *
- * util / cap) rather than through map_util_freq(), which is where that
- * margin normally lives.
+ * No DVFS headroom margin: Vorpal applies its own cluster-specific headroom
+ * in rfx_apply_headroom() after the util->freq mapping (fmax * util / cap).
+ * A fixed +25% here inflated every frequency target by one quarter and
+ * kept idle clusters above fmin (the 20%/hr active drain), so the raw
+ * util is handed over unmodified.
  */
-void rfx_get_util_gki510(int cpu, unsigned long boost,
-			 unsigned long *out_util, unsigned long *out_bw_min)
+void vorpal_get_util(int cpu, unsigned long boost,
+		     unsigned long *out_util, unsigned long *out_bw_min)
 {
 	struct rq *rq = cpu_rq(cpu);
 	unsigned long util, dl_util, irq, max_cap;
@@ -1075,7 +1077,11 @@ void rfx_get_util_gki510(int cpu, unsigned long boost,
 		util = max_cap;
 		goto boosted;
 	}
-	util = uclamp_rq_util_with(rq, cpu_util_cfs(cpu) + cpu_util_rt(rq), NULL);
+	/* No residual uclamp boost on a CPU with nothing runnable. */
+	if (rq->cfs.h_nr_running || rq->rt.rt_nr_running)
+		util = uclamp_rq_util_with(rq, cpu_util_cfs(cpu) + cpu_util_rt(rq), NULL);
+	else
+		util = cpu_util_cfs(cpu) + cpu_util_rt(rq);
 	dl_util = cpu_util_dl(rq);
 	/* Real saturation: no idle time left, fmax is correct here. */
 	if (util + dl_util >= max_cap) {
@@ -1090,31 +1096,28 @@ boosted:
 	if (boost > util)
 		util = boost;
 
-	/* 25% DVFS headroom — equivalent to map_util_perf() in newer kernels */
-	util = util + (util >> 2);
-
 	*out_util = min(util, max_cap);
 }
-EXPORT_SYMBOL_GPL(rfx_get_util_gki510);
+EXPORT_SYMBOL_GPL(vorpal_get_util);
 
 /**
- * rfx_dl_bw_exceeded_gki510 - DL bandwidth check for Vorpal.
+ * vorpal_dl_bw_exceeded - DL bandwidth check for Vorpal.
  */
-bool rfx_dl_bw_exceeded_gki510(int cpu, unsigned long bw_min)
+bool vorpal_dl_bw_exceeded(int cpu, unsigned long bw_min)
 {
 	return cpu_bw_dl(cpu_rq(cpu)) > bw_min;
 }
-EXPORT_SYMBOL_GPL(rfx_dl_bw_exceeded_gki510);
+EXPORT_SYMBOL_GPL(vorpal_dl_bw_exceeded);
 
 /**
- * rfx_setattr_sugov_gki510 - put Vorpal's DVFS worker in the SUGOV DL class.
+ * vorpal_setattr_sugov - put Vorpal's DVFS worker in the SUGOV DL class.
  *
  * SCHED_FLAG_SUGOV is private to kernel/sched, so the governor cannot build the
  * sched_attr itself. Same fake bandwidth as sugov_kthread_create(): admission
  * control and the DL timers all skip a special entity, so the numbers are only
  * there to satisfy __checkparam_dl.
  */
-int rfx_setattr_sugov_gki510(struct task_struct *t)
+int vorpal_setattr_sugov(struct task_struct *t)
 {
 	struct sched_attr attr = {
 		.size		= sizeof(struct sched_attr),
@@ -1129,4 +1132,4 @@ int rfx_setattr_sugov_gki510(struct task_struct *t)
 
 	return sched_setattr_nocheck(t, &attr);
 }
-EXPORT_SYMBOL_GPL(rfx_setattr_sugov_gki510);
+EXPORT_SYMBOL_GPL(vorpal_setattr_sugov);
