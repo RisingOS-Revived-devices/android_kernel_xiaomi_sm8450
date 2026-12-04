@@ -1506,6 +1506,9 @@ static int battery_psy_apply_fcc(struct battery_chg_dev *bcdev)
 
 	if (bcdev->fcc_max_ua)
 		fcc_ua = min(fcc_ua, bcdev->fcc_max_ua);
+	/* Bypass: an FCC vote of 0 stops battery charging, the input stays on */
+	if (bcdev->chg_bypass)
+		fcc_ua = 0;
 
 	rc = write_property_id(bcdev, &bcdev->psy_list[PSY_TYPE_BATTERY],
 				BATT_CONSTANT_CURRENT, fcc_ua);
@@ -1796,7 +1799,8 @@ static void battery_chg_subsys_up_work(struct work_struct *work)
 	}
 
 	mutex_lock(&bcdev->fcc_lock);
-	if (bcdev->fcc_req_ua != UINT_MAX || bcdev->fcc_max_ua) {
+	if (bcdev->fcc_req_ua != UINT_MAX || bcdev->fcc_max_ua ||
+	    bcdev->chg_bypass) {
 		rc = battery_psy_apply_fcc(bcdev);
 		if (rc < 0)
 			pr_err("Failed to restore FCC, rc=%d\n", rc);
@@ -2510,16 +2514,18 @@ static ssize_t charging_enabled_store(const struct class *c,
 		return -EINVAL;
 
 	/*
-	 * Use Xiaomi's XM_PROP_INPUT_SUSPEND (inverted) instead of writing
-	 * microamps to BATT_CHG_CTRL_LIM, which expects a thermal level index
-	 * on Xiaomi ADSP firmware and crashes charger_process otherwise.
+	 * Not XM_PROP_INPUT_SUSPEND: that cuts the input and the battery
+	 * carries the load. The ADSP turns BATT_CONSTANT_CURRENT into an FCC
+	 * vote (min aggregator), and FCC 0 stops charging while the input
+	 * keeps powering the device, as its own night charging mode does.
+	 * The state is kept here so an ADSP restart gets it back.
 	 */
-	rc = write_property_id(bcdev, &bcdev->psy_list[PSY_TYPE_XM],
-				XM_PROP_INPUT_SUSPEND, !val);
-	if (rc < 0)
-		return rc;
+	mutex_lock(&bcdev->fcc_lock);
+	bcdev->chg_bypass = !val;
+	rc = battery_psy_apply_fcc(bcdev);
+	mutex_unlock(&bcdev->fcc_lock);
 
-	return count;
+	return rc < 0 ? rc : count;
 }
 
 static ssize_t charging_enabled_show(const struct class *c,
@@ -2528,14 +2534,8 @@ static ssize_t charging_enabled_show(const struct class *c,
 {
 	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
 						battery_class);
-	struct psy_state *pst = &bcdev->psy_list[PSY_TYPE_XM];
-	int rc;
 
-	rc = read_property_id(bcdev, pst, XM_PROP_INPUT_SUSPEND);
-	if (rc < 0)
-		return rc;
-
-	return scnprintf(buf, PAGE_SIZE, "%d\n", !pst->prop[XM_PROP_INPUT_SUSPEND]);
+	return scnprintf(buf, PAGE_SIZE, "%d\n", !bcdev->chg_bypass);
 }
 static CLASS_ATTR_RW(charging_enabled);
 

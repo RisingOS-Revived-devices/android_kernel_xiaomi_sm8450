@@ -626,6 +626,8 @@ struct battery_chg_dev {
 	struct mutex			fcc_lock;
 	u32				fcc_req_ua;
 	u32				fcc_max_ua;
+	/* charging_enabled=0: FCC 0 while the input stays on */
+	bool				chg_bypass;
 	u32				usb_icl_ua;
 	u32				reverse_chg_flag;
 	u32				boost_mode;
