@@ -2722,7 +2722,7 @@ static void xm_batt_update_work(struct work_struct *work)
 	if (state)
 		interval = BATT_UPDATE_PERIOD_20S;
 
-	pr_err("batt_update_work: batt_temp:%d blank_state:%d\n",
+	pr_debug("batt_update_work: batt_temp:%d blank_state:%d\n",
 		pst->prop[XM_PROP_THERMAL_TEMP] * 100, state);
 	schedule_delayed_work(&bcdev->batt_update_work, interval * HZ);
 }
