@@ -736,3 +736,6 @@ __traceiter_android_vh_restore_may_deactivate
 __tracepoint_android_vh_restore_may_deactivate
 __traceiter_android_vh_snapshot_refaults
 __tracepoint_android_vh_snapshot_refaults
+
+# required by msm_sysstats.ko (from_kuid_munged is out of line with CONFIG_USER_NS=y)
+from_kuid_munged
