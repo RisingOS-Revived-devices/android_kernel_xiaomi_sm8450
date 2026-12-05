@@ -873,6 +873,12 @@ void pm_wakeup_ws_event(struct wakeup_source *ws, unsigned int msec, bool hard)
 
 	wakeup_source_report_event(ws, hard);
 
+#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+	/* Blocked: the source was not activated, so there is nothing to expire */
+	if (!ws->active)
+		goto unlock;
+#endif
+
 	if (!msec) {
 		wakeup_source_deactivate(ws);
 		goto unlock;
