@@ -86,8 +86,8 @@ static ssize_t wakelock_blocker_store(struct device * dev, struct device_attribu
 {
 	int len = n;
 
-	// check if string is too long to be stored
-	if (len > LENGTH_LIST_WL)
+	// check if string is too long to be stored (sscanf adds a terminator)
+	if (len >= LENGTH_LIST_WL)
 		return -EINVAL;
 
 	// store user configured wakelock list and rebuild search string
@@ -113,8 +113,8 @@ static ssize_t wakelock_blocker_default_store(struct device * dev, struct device
 {
 	int len = n;
 
-	// check if string is too long to be stored
-	if (len > LENGTH_LIST_WL_DEFAULT)
+	// check if string is too long to be stored (sscanf adds a terminator)
+	if (len >= LENGTH_LIST_WL_DEFAULT)
 		return -EINVAL;
 
 	// store default, predefined wakelock list and rebuild search string
