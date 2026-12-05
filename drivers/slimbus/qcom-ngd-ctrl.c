@@ -2196,7 +2196,9 @@ static int qcom_slim_ngd_ctrl_probe(struct platform_device *pdev)
 		goto err_unregister_ngd;
 	}
 
+	mutex_lock(&ctrl->suspend_resume_lock);
 	qcom_slim_ngd_enable_irq(ctrl);
+	mutex_unlock(&ctrl->suspend_resume_lock);
 
 	SLIM_INFO(ctrl, "NGD SB controller is up!\n");
 	return 0;
