@@ -40,7 +40,6 @@
 #define WLS_FW_WAIT_TIME_MS		500
 #define WLS_FW_UPDATE_TIME_MS		1000
 #define WLS_FW_BUF_SIZE			128
-#define DEFAULT_RESTRICT_FCC_UA		1000000
 #define CHG_DEBUG_DATA_LEN		200
 
 #if defined(CONFIG_BQ_FG_2S)
@@ -620,8 +619,6 @@ struct battery_chg_dev {
 	struct notifier_block		reboot_notifier;
 	struct notifier_block		shutdown_notifier;
 	u32				thermal_fcc_ua;
-	u32				restrict_fcc_ua;
-	u32				last_fcc_ua;
 	/* constant_charge_current request (UINT_MAX: none) and its ceiling (0: none) */
 	struct mutex			fcc_lock;
 	u32				fcc_req_ua;
@@ -632,7 +629,6 @@ struct battery_chg_dev {
 	u32				reverse_chg_flag;
 	u32				boost_mode;
 	u32				thermal_fcc_step;
-	bool				restrict_chg_en;
 	u8				chg_ctrl_start_thr;
 	u8				chg_ctrl_end_thr;
 	bool				chg_ctrl_en;
