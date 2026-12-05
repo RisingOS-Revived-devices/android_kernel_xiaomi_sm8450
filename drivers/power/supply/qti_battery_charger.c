@@ -2508,7 +2508,7 @@ static ssize_t charging_enabled_store(const struct class *c,
 	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
 						battery_class);
 	int rc;
-	bool val;
+	bool val, old;
 
 	if (kstrtobool(buf, &val))
 		return -EINVAL;
@@ -2521,8 +2521,12 @@ static ssize_t charging_enabled_store(const struct class *c,
 	 * The state is kept here so an ADSP restart gets it back.
 	 */
 	mutex_lock(&bcdev->fcc_lock);
+	old = bcdev->chg_bypass;
 	bcdev->chg_bypass = !val;
 	rc = battery_psy_apply_fcc(bcdev);
+	/* Keep the state the ADSP has, an SSR restores it */
+	if (rc < 0)
+		bcdev->chg_bypass = old;
 	mutex_unlock(&bcdev->fcc_lock);
 
 	return rc < 0 ? rc : count;
