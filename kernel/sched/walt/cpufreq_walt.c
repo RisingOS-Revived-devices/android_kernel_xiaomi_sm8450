@@ -506,7 +506,7 @@ out:
 	return final_freq;
 }
 
-#define NL_RATIO 75
+#define NL_RATIO 85
 #define DEFAULT_HISPEED_LOAD 90
 #define DEFAULT_SILVER_RTG_BOOST_FREQ 1000000
 #define DEFAULT_GOLD_RTG_BOOST_FREQ 768000
