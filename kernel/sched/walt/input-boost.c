@@ -95,14 +95,31 @@ static void update_policy_online(void)
 		if (!policy) {
 			pr_err("%s: cpufreq policy not found for cpu%d\n",
 							__func__, i);
-			return;
+			continue;
 		}
 
 		cpumask_andnot(&online_cpus, &online_cpus,
 						policy->related_cpus);
 		boost_adjust_notify(policy);
+		cpufreq_cpu_put(policy);
 	}
 	cpus_read_unlock();
+}
+
+static bool input_boost_gov_disabled(void)
+{
+	struct cpufreq_policy *policy;
+	bool disabled = false;
+
+	policy = cpufreq_cpu_get(0);
+	if (policy) {
+		if (policy->governor &&
+		    !strcmp(policy->governor->name, "vorpal"))
+			disabled = true;
+		cpufreq_cpu_put(policy);
+	}
+
+	return disabled;
 }
 
 static void do_input_boost_rem(struct work_struct *work)
@@ -202,6 +219,9 @@ static void inputboost_input_event(struct input_handle *handle,
 	u64 now;
 	int cpu;
 	int enabled = 0;
+
+	if (input_boost_gov_disabled())
+		return;
 
 	for_each_possible_cpu(cpu) {
 		if (sysctl_input_boost_freq[cpu] > 0) {
