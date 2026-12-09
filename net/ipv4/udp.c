@@ -3532,8 +3532,8 @@ EXPORT_SYMBOL(udp_flow_hashrnd);
 
 static void __net_init udp_sysctl_init(struct net *net)
 {
-	net->ipv4.sysctl_udp_rmem_min = PAGE_SIZE;
-	net->ipv4.sysctl_udp_wmem_min = PAGE_SIZE;
+	net->ipv4.sysctl_udp_rmem_min = 16384;
+	net->ipv4.sysctl_udp_wmem_min = 16384;
 
 #ifdef CONFIG_NET_L3_MASTER_DEV
 	net->ipv4.sysctl_udp_l3mdev_accept = 0;
