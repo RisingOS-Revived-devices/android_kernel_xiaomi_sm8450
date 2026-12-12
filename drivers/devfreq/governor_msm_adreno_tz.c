@@ -61,9 +61,6 @@ static unsigned long acc_total, acc_relative_busy;
 /* Suspend state boolean */
 static bool suspended = false;
 
-extern int adreno_idler(struct devfreq_dev_status stats, struct devfreq *devfreq,
-		 unsigned long *freq);
-
 /*
  * Returns GPU suspend time in millisecond.
  */
@@ -390,11 +387,6 @@ static int tz_get_target_freq(struct devfreq *devfreq, unsigned long *freq)
 	 */
 	if (suspended) {
 		*freq = devfreq->profile->freq_table[devfreq->profile->max_state - 1];
-		return 0;
-	}
-
-	if (adreno_idler(*stats, devfreq, freq)) {
-		/* adreno_idler has asked to bail out now */
 		return 0;
 	}
 
