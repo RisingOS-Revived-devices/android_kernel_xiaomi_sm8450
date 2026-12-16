@@ -996,7 +996,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 						  &frameMS);
 				if (res < 0) {
 					logError(
-						0,
+						1,
 						"%s Error while taking the MS frame... ERROR %08X \n",
 						tag, res);
 
@@ -1041,7 +1041,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error while taking the SS frame... ERROR %08X \n",
 						tag, res);
 
@@ -1089,7 +1089,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error requesting compensation data ERROR %08X \n",
 						tag, res);
 				} else {
@@ -1113,7 +1113,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 				res = requestCompensationData(cmd[1]);
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error requesting compensation data ERROR %08X \n",
 						tag, res);
 				} else {
@@ -1126,7 +1126,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 						&address);
 					if (res < OK) {
 						logError(
-							0,
+							1,
 							"%s Read Compensation Data Header ERROR %08X\n",
 							tag, res);
 					} else {
@@ -1153,7 +1153,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error reading MS compensation data ERROR %08X \n",
 						tag, res);
 				} else {
@@ -1188,7 +1188,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 								    &comData);
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error reading SS compensation data ERROR %08X\n",
 						tag, res);
 				} else {
@@ -1255,7 +1255,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error reading TOT MS compensation data ERROR %08X \n",
 						tag, res);
 				} else {
@@ -1294,7 +1294,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 					cmd[1], &totComData);
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error reading TOT SS compensation data ERROR %08X\n",
 						tag, res);
 				} else {
@@ -1388,7 +1388,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 						 funcToTest[1]);
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error reading FW File ERROR %08X\n",
 						tag, res);
 				} else {
@@ -1413,7 +1413,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 						     cmd[2]);
 				if (res < OK) {
 					logError(
-						0,
+						1,
 						"%s Error during flash procedure ERROR %08X\n",
 						tag, res);
 				} else {
@@ -1433,7 +1433,7 @@ static ssize_t fts_driver_test_write(struct file *file, const char __user *buf,
 			res = flash_erase_unlock();
 			if (res < OK) {
 				logError(
-					0,
+					1,
 					"%s Error during flash erase unlock... ERROR %08X\n",
 					tag, res);
 			} else {
@@ -2003,7 +2003,7 @@ END:
 	driver_test_buff = (u8 *)kzalloc(size, GFP_KERNEL);
 	logError(0, "%s Finish to allocate memory! \n", tag);
 	if (driver_test_buff == NULL) {
-		logError(0,
+		logError(1,
 			 "%s Unable to allocate driver_test_buff! ERROR %08X\n",
 			 tag, ERROR_ALLOC);
 		goto ERROR;
@@ -2397,7 +2397,7 @@ END:
 					       readData, fileSize);
 				} else {
 					logError(
-						0,
+						1,
 						"%s readData = NULL... returning junk data!",
 						tag);
 				}

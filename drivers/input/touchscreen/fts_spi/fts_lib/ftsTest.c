@@ -1034,7 +1034,7 @@ int production_test_main(const char *pathThresholds, int stop_on_fail,
 	res = production_test_ito(pathThresholds, todo);
 
 	if (res < 0) {
-		logError(0, "%s Error during ITO TEST! ERROR %08X\n", tag, res);
+		logError(1, "%s Error during ITO TEST! ERROR %08X\n", tag, res);
 		goto END;
 	} else {
 		logError(0, "%s ITO TEST OK!\n", tag);
@@ -1048,7 +1048,7 @@ int production_test_main(const char *pathThresholds, int stop_on_fail,
 
 		if (res < 0) {
 			logError(
-				0,
+				1,
 				"%s Error during  INITIALIZATION TEST! ERROR %08X\n",
 				tag, res);
 
@@ -1087,7 +1087,7 @@ int production_test_main(const char *pathThresholds, int stop_on_fail,
 	ret = production_test_data(pathThresholds, stop_on_fail, todo);
 
 	if (ret < 0) {
-		logError(0,
+		logError(1,
 			 "%s Error during PRODUCTION DATA TEST! ERROR %08X\n",
 			 tag, ret);
 	} else {

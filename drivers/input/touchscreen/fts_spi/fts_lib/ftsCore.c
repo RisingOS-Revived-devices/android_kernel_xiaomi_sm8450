@@ -62,7 +62,7 @@ int initCore(struct fts_ts_info *info)
 	ret |= initTestToDo();
 	setResetGpio(info->board->reset_gpio);
 	if (ret < OK) {
-		logError(0, "%s %s: Initialization Core ERROR %08X! \n", tag,
+		logError(1, "%s %s: Initialization Core ERROR %08X! \n", tag,
 			 __func__, ret);
 	} else {
 		logError(0, "%s %s: Initialization Finished! \n", tag,
@@ -222,7 +222,7 @@ int pollForEvent(int *event_to_search, int event_bytes, u8 *readData,
 			if ((err_handling & 0xF0FF0000) ==
 			    ERROR_HANDLER_STOP_PROC) {
 				logError(
-					0,
+					1,
 					"%s pollForEvent: forced to be stopped! ERROR %08X\n",
 					tag, err_handling);
 				return err_handling;
@@ -237,7 +237,7 @@ int pollForEvent(int *event_to_search, int event_bytes, u8 *readData,
 			if (readData[0] == EVT_ID_CONTROLLER_READY &&
 			    event_to_search[0] != EVT_ID_CONTROLLER_READY) {
 				logError(
-					0,
+					1,
 					"%s pollForEvent: Unmanned Controller Ready Event! Setting reset flags...\n",
 					tag);
 				setSystemResetedUp(1);
@@ -602,7 +602,7 @@ int readSysInfo(int request)
 	for (i = 0; i < DIE_INFO_SIZE; i++) {
 		systemInfo.u8_dieInfo[i] = data[index++];
 	}
-	logError(0, "%s %s \n", tag,
+	logError(1, "%s %s \n", tag,
 		 printHex("Die Info =  ", systemInfo.u8_dieInfo, DIE_INFO_SIZE,
 			  temp));
 	memset(temp, 0, 256);

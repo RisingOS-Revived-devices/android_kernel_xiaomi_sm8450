@@ -1279,7 +1279,7 @@ static ssize_t stm_fts_cmd_show(struct device *dev,
 	if (numberParameters >= 1) {
 		res = fts_disableInterrupt();
 		if (res < 0) {
-			logError(0, "%s fts_disableInterrupt: ERROR %08X \n",
+			logError(1, "%s fts_disableInterrupt: ERROR %08X \n",
 				 tag, res);
 			res = (res | ERROR_DISABLE_INTER);
 			goto END;
@@ -1301,7 +1301,7 @@ static ssize_t stm_fts_cmd_show(struct device *dev,
 			if (systemInfo.u8_cfgAfeVer != systemInfo.u8_cxAfeVer) {
 				res = ERROR_OP_NOT_ALLOW;
 				logError(
-					0,
+					1,
 					"%s Miss match in CX version! MP test not allowed with wrong CX memory! ERROR %08X \n",
 					tag, res);
 				break;
@@ -1321,7 +1321,7 @@ static ssize_t stm_fts_cmd_show(struct device *dev,
 			res = getMSFrame3(MS_RAW, &frameMS);
 			if (res < 0) {
 				logError(
-					0,
+					1,
 					"%s Error while taking the MS frame... ERROR %08X \n",
 					tag, res);
 
@@ -1352,7 +1352,7 @@ static ssize_t stm_fts_cmd_show(struct device *dev,
 
 			if (res < OK) {
 				logError(
-					0,
+					1,
 					"%s Error while taking the SS frame... ERROR %08X \n",
 					tag, res);
 
@@ -1385,7 +1385,7 @@ static ssize_t stm_fts_cmd_show(struct device *dev,
 
 			if (res < 0) {
 				logError(
-					0,
+					1,
 					"%s Error reading MS compensation data ERROR %08X \n",
 					tag, res);
 			} else {
@@ -1413,7 +1413,7 @@ static ssize_t stm_fts_cmd_show(struct device *dev,
 							    &comData);
 			if (res < 0) {
 				logError(
-					0,
+					1,
 					"%s Error reading SS compensation data ERROR %08X\n",
 					tag, res);
 			} else {
@@ -1503,7 +1503,7 @@ static ssize_t stm_fts_cmd_show(struct device *dev,
 		if (typeOfComand[0] != 0xF0)
 			doClean |= fts_enableInterrupt();
 		if (doClean < 0) {
-			logError(0, "%s %s: ERROR %08X \n", tag, __func__,
+			logError(1, "%s %s: ERROR %08X \n", tag, __func__,
 				 (doClean | ERROR_ENABLE_INTER));
 		}
 	} else {
@@ -1798,7 +1798,7 @@ static ssize_t fts_selftest_info_show(struct device *dev,
 	flushFIFO();
 	res = getMSFrame3(MS_RAW, &frameMS);
 	if (res < 0) {
-		logError(0,
+		logError(1,
 			 "%s Error while taking the MS frame... ERROR %08X \n",
 			 tag, res);
 		goto END;
@@ -6314,7 +6314,7 @@ static int fts_pinctrl_init(struct fts_ts_info *info)
 
 	if (IS_ERR_OR_NULL(info->pinctrl_state_suspend)) {
 		retval = PTR_ERR(info->pinctrl_state_suspend);
-		dev_dbg(info->dev, "Can not lookup %s pinstate %d\n",
+		dev_err(info->dev, "Can not lookup %s pinstate %d\n",
 			PINCTRL_STATE_SUSPEND, retval);
 		goto err_pinctrl_lookup;
 	}
@@ -6658,7 +6658,7 @@ static int fts_short_open_test(void)
 
 	res = fts_disableInterrupt();
 	if (res < 0) {
-		logError(0, "%s fts_disableInterrupt: ERROR %08X \n", tag, res);
+		logError(1, "%s fts_disableInterrupt: ERROR %08X \n", tag, res);
 		res = (res | ERROR_DISABLE_INTER);
 		goto END;
 	}
