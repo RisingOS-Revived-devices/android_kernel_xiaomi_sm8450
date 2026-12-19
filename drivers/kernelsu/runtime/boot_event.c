@@ -48,6 +48,8 @@ void on_post_fs_data(void)
     ksu_selinux_hide_handle_post_fs_data();
     // retry forced features which failed at second stage
     ksu_feature_apply_forced();
+    // same for the default, the saved config is loaded after this
+    ksu_selinux_hide_apply_default();
 }
 
 #ifdef CONFIG_EXT4_FS

@@ -187,6 +187,7 @@ int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
                 setup_ksu_cred();
                 // after apply_kernelsu_rules, so that selinux_hide has its sepolicy backup
                 ksu_feature_apply_forced();
+                ksu_selinux_hide_apply_default();
                 static_branch_disable(&is_init_second_stage_not_executed);
             }
         }
@@ -229,6 +230,7 @@ void ksu_handle_execveat_ksud(const char *path, struct user_arg_ptr *argv)
                 setup_ksu_cred();
                 // after apply_kernelsu_rules, so that selinux_hide has its sepolicy backup
                 ksu_feature_apply_forced();
+                ksu_selinux_hide_apply_default();
                 static_branch_disable(&is_init_second_stage_not_executed);
             }
         }
