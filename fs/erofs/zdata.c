@@ -602,6 +602,11 @@ static void z_erofs_bind_cache(struct z_erofs_decompress_frontend *fe)
 	    fe->mode < Z_EROFS_PCLUSTER_FOLLOWED)
 		return;
 
+	/* No cached folio to bind and at least one missing page rules out bypass. */
+	if (!shouldalloc && mapping_empty(mc) &&
+	    !READ_ONCE(pcl->compressed_bvecs[0].page))
+		return;
+
 	for (i = 0; i < pclusterpages; ++i) {
 		struct page *page, *newpage;
 		void *t;	/* mark pages just found for debugging */
