@@ -4,6 +4,12 @@
   __tracepoint_android_rvh_logbuf
   __traceiter_android_vh_logbuf
   __tracepoint_android_vh_logbuf
+  from_kgid
+  from_kgid_munged
+  from_kuid
+  from_kuid_munged
+  make_kgid
+  make_kuid
   tracepoint_probe_register
   tracepoint_probe_unregister
   cgroup_rm_cftypes
